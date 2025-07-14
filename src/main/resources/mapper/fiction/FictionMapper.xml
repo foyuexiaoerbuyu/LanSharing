@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.ramostear.model.fiction.mapper.FictionMapper">
+
+    <!--<select id="selectList" resultType="com.ramostear.model.fiction.domain.Fiction">
+        SELECT f.id, fiction_id, title, content, sort,
+               update_time, del_flag, id,
+               book_name as bookName, (select ft.name from fiction_categories as ft where id=f.type), sort, del_flag,
+        update_time FROM fiction f
+        <where>
+            SELECT
+            f.id,
+            f.fiction_id,
+            f.title,
+            f.content,
+            f.sort,
+            f.update_time,
+            f.del_flag,
+            f.book_name AS bookName,
+            ft.name AS typeName
+            FROM
+            fiction f
+            LEFT JOIN
+            fiction_categories ft ON ft.id = f.type
+            <where>
+                <if test="type != null and type != ''">
+                    AND f.type = #{type}
+                </if>
+            </where>
+        </where>
+    </select>-->
+</mapper>

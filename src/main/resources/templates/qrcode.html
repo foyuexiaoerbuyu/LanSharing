@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>二维码生成器</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+</head>
+<body class="bg-gray-100 min-h-[90vh] p-4">
+<div class="bg-white rounded-xl shadow-lg p-6 max-w-md w-full mx-auto mt-8">
+    <h1 class="text-2xl font-bold mb-6 text-center">二维码生成器</h1>
+
+    <div class="mb-4">
+        <label for="content" class="block text-sm font-medium text-gray-700 mb-1">输入内容</label>
+        <textarea id="content" rows="4" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="请输入要生成二维码的内容..."></textarea>
+    </div>
+
+    <button id="generateBtn" class="w-full bg-blue-500 hover:bg-blue-600 text-white font-medium py-2 px-4 rounded-md transition duration-200 flex items-center justify-center">
+        <i class="fa fa-qrcode mr-2"></i> 生成二维码
+    </button>
+
+    <div id="qrcodeContainer" class="mt-6 flex justify-center items-center min-h-[200px] border-2 border-dashed border-gray-300 rounded-md hidden">
+        <img id="qrcodeImage" src="" alt="生成的二维码" class="max-w-full max-h-[200px]">
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/jquery@3.6.0/dist/jquery.min.js"></script>
+<script>
+    $(document).ready(function() {
+        $('#generateBtn').click(function() {
+            const content = $('#content').val().trim();
+            if (!content) {
+                alert('请输入内容');
+                return;
+            }
+
+            $.ajax({
+                url: '/api/qrcode/generate',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify({ content }),
+                success: function(response) {
+                    if (response.code === 200 && response.data) {
+                        $('#qrcodeImage').attr('src', response.data.imgUrl);
+                        $('#qrcodeContainer').removeClass('hidden');
+                    } else {
+                        alert('生成失败，请重试');
+                    }
+                },
+                error: function() {
+                    alert('服务器错误，请重试');
+                }
+            });
+        });
+    });
+</script>
+</body>
+</html>

@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Multiple File Upload Example</title>
+    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
+</head>
+<body>
+
+<form id="uploadForm" enctype="multipart/form-data">
+    <input type="file" name="files" id="files" multiple>
+    <select name="fileCategory" id="fileCategory">
+        <option value="FICTION">小说</option>
+        <option value="SHARE">分享</option>
+        <option value="SHAREFILE">分享文件</option>
+    </select>
+    <button type="submit">Upload Files</button>
+</form>
+
+<div id="message"></div>
+
+<script>
+    $(document).ready(function() {
+
+        // 使用jQuery从后端获取枚举值
+        $.get("/api/files/getCategory", function(categories) {
+            // 清空原有的选项
+            $('#fileCategory').empty();
+            $.each(categories, function(index, category) {
+                // 将每个枚举值作为一个选项添加到下拉选项框中
+                $("#fileCategory").append('<option value="' + category.val + '">' + category.key + '</option>');
+            });
+        });
+
+        $('#uploadForm').submit(function(event) {
+            event.preventDefault();
+
+            var formData = new FormData();
+            var files = $('#files')[0].files;
+
+            for (var i = 0; i < files.length; i++) {
+                formData.append('files', files[i]);
+            }
+
+            formData.append('fileCategory', $('#fileCategory').val());
+
+            $.ajax({
+                type: 'POST',
+                url: '/api/files/upload',
+                data: formData,
+                contentType: false,
+                processData: false,
+                success: function(response) {
+                    $('#message').text(response);
+                },
+                error: function(xhr, status, error) {
+                    $('#message').text('Error uploading files: ' + error);
+                }
+            });
+        });
+    });
+</script>
+
+</body>
+</html>

@@ -1,5 +1,5 @@
 改造为局域网上传下载项目
-
+apifox: APS-Yl7KPjkxHuXMgUOgNtIoZenE1zl10bmv
 转自:
  * https://juejin.cn/post/6844903816303755277
  * https://github.com/ramostear/Spring-Boot-File-Handling-Tutorial
@@ -7,3 +7,54 @@
  https://github.com/foyuexiaoerbuyu/LanSharing.git
 
  后续不再再github上更新,换到coding上
+ https://zifeiyu0123.coding.net/p/webxiangmuheji/d/LanSharing/git/tree/master
+
+
+ 音乐相关:
+    D:\07Code\08tmp\MusicWeb\资料
+
+    jquery 和freemarker冲突解决
+     const jsonData = [{"id":1,"bookName":"《ces1》（未删节1-90章）作者：剑尘.txt","type":1,"categories":"玄幻奇幻","categoriesId":0,"lastRead":14,"updateTime":0,"del_flag":0},{"id":2,"bookName":"《ces12》（珍藏全本）作者： .txt","type":1,"categories":"玄幻奇幻","categoriesId":0,"lastRead":177,"updateTime":0,"del_flag":0},{"id":3,"bookName":"《ces1》（全本）作者： .txt","type":1,"categories":"玄幻奇幻","categoriesId":0,"lastRead":0,"updateTime":0,"del_flag":0}];
+    		console.log('数据获取成功:', jsonData);
+          const table = $("#bookTable");
+          jsonData.forEach(item => {
+            const newRow = `
+            <tr>
+              <td>
+                <div>
+                  <button class="deleteBtn" data-id="${'$'}{item.id}">删除</button>
+                  <button class="topBtn" data-id="${'$'}{item.id}">置顶</button>
+                  <button class="otherBtn" data-item='${'$'}{JSON.stringify(item)}'>其他</button>
+                </div>
+              </td>
+              <td><a href="/fictionDetails/${'$'}{item.id}">${'$'}{item.bookName}</a></td>
+            </tr>
+          `;
+            table.append(newRow);
+          });
+
+
+获取当前 ID 的前一条记录：
+SELECT *
+FROM your_table
+WHERE id < ?
+ORDER BY id DESC
+LIMIT 1;
+
+获取当前 ID 的后一条记录：
+SELECT *
+FROM your_table
+WHERE id > ?
+ORDER BY id ASC
+LIMIT 1;
+
+YourEntity previousEntity = yourMapper.selectOne(new QueryWrapper<YourEntity>()
+    .lt("id", currentId)
+    .orderByDesc("id")
+    .last("LIMIT 1"));
+
+YourEntity nextEntity = yourMapper.selectOne(new QueryWrapper<YourEntity>()
+    .gt("id", currentId)
+    .orderByAsc("id")
+    .last("LIMIT 1"));
+

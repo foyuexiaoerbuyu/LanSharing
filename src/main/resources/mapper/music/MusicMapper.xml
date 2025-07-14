@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ramostear.model.music.mapper.MusicMapper">
+
+    <resultMap id="BaseResultMap" type="com.ramostear.model.music.domain.Music">
+        <id property="id" column="id" jdbcType="BIGINT"/>
+        <result property="name" column="name" jdbcType="VARCHAR"/>
+        <result property="suffix" column="suffix" jdbcType="VARCHAR"/>
+        <result property="tagId" column="tag_id" jdbcType="BIGINT"/>
+        <result property="delFlag" column="del_flag" jdbcType="INTEGER"/>
+        <result property="updateTime" column="update_time" jdbcType="BIGINT"/>
+        <result property="sort" column="sort" jdbcType="INTEGER"/>
+        <result property="realPath" column="real_path" jdbcType="VARCHAR"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id,
+        name,
+        suffix,
+        tag,
+        tag_id,
+        del_flag,
+        update_time,
+        sort,
+        real_path
+    </sql>
+    <select id="selListByTag" resultType="com.ramostear.model.music.domain.Music">
+        SELECT music.id, music.name, music_tag.tag_name, music.suffix, music.create_time, music.tag_id, music.del_flag,
+        music.update_time, music.sort, music.real_path
+        FROM music
+        LEFT JOIN music_tag ON music.tag_id = music_tag.id
+        <where>1=1
+            <if test="tagName != null and tagName != ''">
+                AND music_tag.tag_name = #{tagName}
+            </if>
+        </where>
+        ORDER BY music_tag.id DESC
+    </select>
+    <select id="selectMusics" resultType="com.ramostear.model.music.domain.Music">
+        SELECT music.id,
+               music.name,
+               music_tag.tag_name,
+               music.suffix,
+               music.create_time,
+               music.tag_id,
+               music.del_flag,
+               music.update_time,
+               music.sort,
+               music.real_path
+        FROM music
+                 LEFT JOIN music_tag ON music.tag_id = music_tag.id
+    </select>
+</mapper>

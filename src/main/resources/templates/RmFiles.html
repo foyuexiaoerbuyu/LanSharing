@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>管理远端文件</title>
+    <script src="../static/js/jquery-3.6.0.min.js"></script>
+    <style>
+        ul {
+            list-style-type: none;
+        }
+        li {
+            cursor: pointer;
+<!--            border: 2px solid #f4f4f4;-->
+<!--            /*边框合并*/-->
+<!--            margin:0 0 -1px -1px;-->
+<!--            position: relative;-->
+<!--            z-index: 0;-->
+        }
+
+    </style>
+</head>
+<body>
+<h1>管理远端文件</h1>
+<a href="#" id="back-link" style="display: none;">返回上一级</a>
+<ul id="file-list"></ul>
+
+<script>
+    let pathStack = [];
+
+    function loadFiles(path = '.') {
+        $.getJSON('/RmFiles', {path: path}, function (data) {
+            $('#file-list').empty();
+            data.forEach(function(file) {
+                const listItem = $('<li></li>').text(file.name).data('path', file.path);
+                if (file.directory) {
+                    listItem.dblclick(function() {
+                        pathStack.push(path);
+                        loadFiles(file.path);
+                    });
+                } else {
+                    listItem.click(function() {
+<!--                        alert(file.name);-->
+                        window.open('/RmFiles/media?path=' + encodeURIComponent(file.path), '_blank');
+                        <!--                            window.open('/RmFiles/media/'+file.name, '_blank');-->
+                    });
+                }
+                $('#file-list').append(listItem);
+            });
+
+            if (pathStack.length > 0) {
+                $('#back-link').show();
+            } else {
+                $('#back-link').hide();
+            }
+        });
+    }
+
+    $(document).ready(function() {
+        loadFiles();
+
+        $('#back-link').click(function(e) {
+            e.preventDefault();
+            if (pathStack.length > 0) {
+                const previousPath = pathStack.pop();
+                loadFiles(previousPath);
+            }
+        });
+    });
+
+</script>
+</body>
+</html>

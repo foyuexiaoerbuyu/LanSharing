@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta http-equiv="content-type" content="text/html; charset=utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+
+    <title>测试接口</title>
+    <!-- <link rel="stylesheet" href="../css/4.css"> -->
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            outline: none;
+            /* 这个属性是告诉浏览器：你想要设置的边框和内边距的值是包含在总宽高内的 */
+            box-sizing: border-box;
+        }
+
+        body {
+            /* 弹性布局 水平垂直居中 */
+            /* display: flex;
+            flex-wrap: wrap; */
+            /* 设置body最小高度为100%窗口高度 */
+            min-height: 100vh;
+            /* 渐变背景 */
+            background: linear-gradient(200deg, #0c3483, #a2b6df);
+        }
+    </style>
+    <script src="https://code.jquery.com/jquery-3.1.1.min.js"></script>
+</head>
+
+<body>
+    <!-- 按钮容器 -->
+    <div id="buttons-container" style="text-align: right;">
+        <input type="file" id="file" />
+        <button style="width: 100px;height: 30px;" onclick="stopService()">停止服务器</button>
+        <button style="width: 100px;height: 30px;" onclick="uploadFile('','')">上传文件</button>
+        <button style="width: 100px;height: 30px;" onclick="addDiv('','',0)">添加</button>
+        <button style="width: 100px;height: 30px;" onclick="save()">保存</button>
+    </div>
+      <!-- 内容容器 -->
+      <div id="content-container">
+        <!-- 动态内容将被添加到这里 -->
+    </div>
+
+
+</body>
+<script>
+    $(document).ready(function () {
+        $.ajax({
+            url: '/testMethod/getContent',
+            type: 'get',
+            success: function (data) {
+                if (data.code !== 200) {
+                    alert(data.msg);
+                    return
+                }
+                if (data.data.length===0) {
+                    return;
+                }
+                //key是索引  value是数据
+                $.each(JSON.parse(data.data), function(key, value) {
+                    addDiv(value.key,value.value,value.type)
+                    console.log(key + ": " + value+'   ' + JSON.stringify(value));
+                });
+            }, error: function (err) {
+                alert(err)
+            }
+        })
+    });
+
+    function uploadFile() {
+        var file = $("#file")[0].files[0]; //获取文件对象
+        var formData = new FormData(); //创建一个FormData对象
+        formData.append("file", file); //将文件对象添加到FormData对象中
+
+        $.ajax({
+            url: '/testMethod/upload', //后台接收上传文件的路径
+            type: 'POST',
+            cache: false, //上传文件无需缓存
+            data: formData, //将FormData对象传给后台
+            processData: false, //因为data值是FormData对象，不需要对数据做处理
+            contentType: false, //设置请求头的Content-Type为multipart/form-data，方式同样可以让后台程序正确识别文件输入
+            success: function (data) {
+                //上传成功后的操作
+                console.log(data);
+                alert(data);
+                window.location.reload();
+            },
+            error: function (err) {
+                //上传失败后的操作
+                console.log(err);
+                alert(data);
+                window.location.reload();
+            }
+        });
+    }
+    function stopService() {
+        $.get('/stopService', function(data) {
+            console.log('数据获取成功:', data);
+            alert("停止服务器成功");
+            windows.location.href = windows.location.href;
+        }).fail(function(xhr, status, error) {
+            console.error('数据获取失败:', error);
+        });
+    }
+    function save() {
+        // 获取页面上所有的input元素
+        const inputs = document.querySelectorAll('input');
+        // 初始化一个空数组来存放结果对象
+        let jsonArray = [];
+        // 遍历所有的输入框，步长为2，因为每一对输入框构成一个对象(i = 1解决第一个input标签为上传文件标签问题)
+        for (let i = 1; i < inputs.length; i += 2) {
+            // 确保i+1不会超出数组界限，即存在偶数位置的输入框
+            if (i + 1 < inputs.length) {
+                // 使用奇数位置的输入框内容作为key，偶数位置的输入框内容作为value
+                let key = inputs[i].value.trim();
+                let value = inputs[i + 1].value.trim();
+                let type = inputs[i + 1].getAttribute("text_type");
+                // 创建一个对象，并添加到jsonArray数组中
+                if (key.length>0) {
+                    let obj = {};
+                    obj['key'] = key;
+                    obj['value'] = value;
+                    obj['type'] = type;
+                    jsonArray.push(obj);
+                }
+            }
+        }
+        // 打印结果数组到控制台，或者进行其他操作
+        console.log(jsonArray);
+        // 将对象转换为字符串并显示
+        // alert(JSON.stringify(jsonArray));
+        // if (true) {
+        //     return;
+        // }
+        var content = $("#noteBookText").val();
+        $.ajax({
+            url: '/testMethod/saveContent',
+            data: JSON.stringify({"content": JSON.stringify(jsonArray)}),
+            contentType: 'application/json;charset=utf-8',
+            type: 'post',
+            success: function (data) {
+                $("#noteBookText").val(data.data);
+                alert(data.msg);
+            }, error: function (err) {
+                alert(err)
+            }
+        });
+    }
+
+    function copy(clipboardText) {
+        if (navigator.clipboard && window.isSecureContext) {
+            // 使用navigator.clipboard API复制
+            navigator.clipboard.writeText(clipboardText).then(function () {
+                console.log('复制成功');
+            }, function (err) {
+                console.error('复制失败:', err);
+            });
+        } else {
+            // 不支持Clipboard API的备用方案
+            // 创建一个临时的textarea元素
+            var textArea = document.createElement("textarea");
+            textArea.value = clipboardText;
+            document.body.appendChild(textArea);
+            textArea.focus();
+            textArea.select();
+            try {
+                var successful = document.execCommand('copy');
+                var msg = successful ? '成功' : '失败';
+                console.log('Fallback: 复制 ' + msg);
+            } catch (err) {
+                console.error('Fallback: 无法复制', err);
+            }
+            // 移除临时创建的textarea
+            document.body.removeChild(textArea);
+        }
+    }
+
+    function addDiv(key,value,type) {
+        // 创建一个新的div元素
+        const newDiv = document.createElement("div");
+        // 给新div添加样式
+        newDiv.style.cssText = "display: flex; padding: auto; margin-top: 10px;";
+        // 创建新的input元素
+        const newInput = document.createElement("input");
+        // 设置input元素的属性
+        newInput.type = "text";
+        newInput.value = key;
+        newInput.style.cssText = "width: 100px;height: 30px;";
+        // 将input元素添加到新div中
+        newDiv.appendChild(newInput);
+        // 创建新的input元素
+        const newInput2 = document.createElement("input");
+        // 设置input元素的属性
+        newInput2.type = "text";
+        newInput2.value = value;
+        newInput2.setAttribute("text_type", type);
+        newInput2.style.cssText = "width: 1400px;height: 30px;";
+        // 将input元素添加到新div中
+        newDiv.appendChild(newInput2);
+        // 创建新的button元素
+        const getButton = document.createElement("button");
+        // 设置button元素的属性
+        getButton.textContent = "get";
+        getButton.style.cssText = "width: 100px;height: 30px;";
+        // 给button元素添加点击事件
+        getButton.onclick = function () {
+            var clipboardText = window.location.href.replace('/testMethod', '/testMethod/getTestJson?jsonKey=' + newInput.value);
+            // console.log(newInput.value);
+            // alert(key + '  ' + value);
+            if (type === 1) {
+                clipboardText = window.location.href.replace('/testMethod', value);
+            }
+            // 使用Clipboard API复制文本
+            copy(clipboardText);
+        };
+        // 将button元素添加到新div中
+        newDiv.appendChild(getButton);
+
+        const postButton = document.createElement("button");
+        // 设置button元素的属性
+        postButton.textContent = "post";
+        postButton.style.cssText = "width: 100px;height: 30px;";
+        // 给button元素添加点击事件
+        postButton.onclick = function () {
+            // 使用Clipboard API复制文本
+            var clipboardText = window.location.href.replace('/testMethod', '/testMethod/postTestJsonStr' + '\n'+
+                '{\n' +
+                '    "pageNumber":"testMethod",\n' +
+                '    "jsonKey":"'+newInput.value+'",\n' +
+                '    "jsonValue":"修改内容 注意提交方式是json字符串提交 postTestJson方法是表单提交"\n' +
+                '}');
+            if (type === 1) {
+                clipboardText = window.location.href.replace('/testMethod', value);
+            }
+            // console.log(clipboardText);
+            copy(clipboardText);
+        };
+        // 将button元素添加到新div中
+        newDiv.appendChild(postButton);
+
+        const delButton = document.createElement("button");
+        // 设置button元素的属性
+        delButton.textContent = "删除";
+        delButton.style.cssText = "width: 100px;height: 30px;";
+        // 给button元素添加点击事件
+        delButton.onclick = function () {
+            newDiv.remove(); // 删除新div
+            $.get('/testMethod/delTestJson?jsonKey=' + newInput.value, function(data) {
+                console.log('数据获取成功:', data);
+            }).fail(function(xhr, status, error) {
+                console.error('数据获取失败:', error);
+            });
+        };
+        // 将button元素添加到新div中
+        newDiv.appendChild(delButton);
+        // 将新div添加到body中
+        document.body.appendChild(newDiv);
+    }
+</script>
+</html>

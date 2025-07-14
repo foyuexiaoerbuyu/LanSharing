@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ramostear.model.shorturl.mapper.ShortUrlMapper">
+
+    <resultMap id="BaseResultMap" type="com.ramostear.model.shorturl.domain.ShortUrl">
+        <id property="id" column="id" jdbcType="INTEGER"/>
+        <result property="originalUrl" column="original_url" jdbcType="VARCHAR"/>
+        <result property="shortUrl" column="short_url" jdbcType="VARCHAR"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id,original_url,short_url
+    </sql>
+</mapper>

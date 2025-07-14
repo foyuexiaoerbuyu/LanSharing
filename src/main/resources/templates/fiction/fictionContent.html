@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html>
+<#setting number_format="#">
+<head>
+    <style>
+        body {
+            /*background-color: yellow;*/
+            padding: 0;
+            margin: 0;
+        }
+
+        .left-menu {
+            background-color: #E0F0F5;
+            width: 250px;
+            position: absolute;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            right: auto;
+            transition: width .2s ease;
+            overflow: auto;
+            z-index: 1;
+        }
+
+        .content {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            overflow: auto;
+            z-index: 2;
+            transform: translate3d(0, 0, 0);
+            width: auto;
+            height: auto;
+            background-color: #E4F5FA;
+        }
+
+        p {
+            text-align: justify;
+            text-justify: inter-ideograph;
+            text-indent: 2em;
+        }
+    </style>
+    <script src="https://code.jquery.com/jquery-3.1.1.min.js"></script>
+    <title>${bookName!""}</title>
+
+</head>
+
+<body>
+<script src='https://cdnjs.cloudflare.com/ajax/libs/jquery.transit/0.9.12/jquery.transit.js'></script>
+<div id="button-container" style="position: fixed; top: 10px; right: 50px; z-index: 9999;">
+    <button id="button0" onclick="back()">返回</button>
+    <button id="btnDirectory" onclick="directory()">目录</button>
+    <button id="button1" onclick="loadDatas(2)">上一章</button>
+    <button id="button2" onclick="loadDatas(1)">下一章</button>
+</div>
+<div class="container">
+    <div class="left-menu">
+        <#list fictionChapter as chapter>
+            <li class="chapter-item" data-id="${chapter.id}" data-title="${chapter.title!''}">${chapter.title!""}</li>
+        </#list>
+    </div>
+    <div class="content">
+        <h1 id="chapterTitle" style="text-align: center">${chapterTitle!""}</h1>
+        <div id="content" style="margin-top: 10px;margin-left: 10px;padding-left: 10px;padding-right: 30px;">
+            ${chapterContent.content}
+        </div>
+    </div>
+</div>
+
+<script>
+    var chapterId = 0;
+    /*滑动到底部标识*/
+    var isAlertShown = false;
+
+    $(document).ready(function () {
+        if (chapterId === 0) chapterId = '${lastReadId!0}';
+        $('.content').scroll(function () {
+            console.log($(this).scrollTop() + " = " + $(this).innerHeight() + " = " + this.scrollHeight);
+            if ($(this).scrollTop() + $(this).innerHeight() >= this.scrollHeight - 100 && !isAlertShown) {
+                // alert('已滑动到内容底部${lastReadId!0}');
+                console.log('已滑动到内容底部${lastReadId!0}');
+                isAlertShown = true;
+                $.ajax({
+                    url: '/fiction/selListLimit1/${bookId!0}/',
+                    type: 'GET',
+                    success: function (datas) {
+                        isAlertShown = false;
+                        if (datas) {
+                            chapterId = datas[0].id;
+                            // chapterId = datas[datas.length - 1].id;
+                            datas.forEach(item => {
+                                $(".content").append(
+                                    "<h1 id=\"chapterTitle\" style=\"text-align: center\">"
+                                    + item.title +
+                                    "</h1>" +
+                                    "<div id=\"content\" style=\"margin-top: 10px;margin-left: 10px;padding-left: 10px;padding-right: 30px;\">"
+                                    + item.content +
+                                    "</div>");
+                            });
+                        }
+                    },
+                    error: function (xhr, status, error) {
+                        // 处理错误情况
+                        alert("获取章节内容出错:", error);
+                        console.error("获取章节内容出错:", error);
+                    }
+                });
+                // setTimeout(function () {
+                //     loadDatas(1);
+                //     console.log('延时5秒后执行的代码');
+                // }, 5000);
+
+            }
+        });
+        $('.chapter-item').on('click', function () {
+            $("#chapterTitle").text($(this).data('title'));
+            // alert(chapterId);
+            chapterId = $(this).data('id');
+            loadDatas(0);
+        });
+    });
+    document.addEventListener('keydown', function (event) {
+        // alert(event.keyCode);
+        if (event.keyCode === 27) {
+            back();
+            return;
+        }
+        if (chapterId === 0) chapterId = '${lastReadId!0}';
+        if (event.keyCode === 37) {
+            // alert('按下了左箭头键，切换到上一章节！');
+            loadDatas(2);
+        } else if (event.keyCode === 39) {
+            // alert('按下了右箭头键，切换到下一章节！');
+            loadDatas(1);
+        }
+    });
+
+    /*isNext 0:当前章节 1:下一章 2:上一章*/
+    function loadDatas(isNext) {
+        $.ajax({
+            url: '/fiction/selContentById/${bookId!0}/' + chapterId + "/" + isNext,
+            type: 'GET',
+            success: function (data) {
+                chapterId = data.id;
+                isAlertShown = false;
+                $(".content").transition({transform: 'translateX(0px)'});
+                $('#chapterTitle').html(data.title);
+                $('#content').html(data.content);
+                // $('.content').animate({ scrollTop: 0 }, 'slow');
+                $('.content').scrollTop(0);
+            },
+            error: function (xhr, status, error) {
+                // 处理错误情况
+                alert("获取章节内容出错:", error);
+                console.error("获取章节内容出错:", error);
+            }
+        });
+
+    }
+
+    function back() {
+        history.back();
+    }
+    function directory() {
+        if ($(".content").css("transform") === "matrix(1, 0, 0, 1, 0, 0)") {
+            $(".content").transition({
+                transform: 'translateX(250px)'
+            });
+        } else {
+            $(".content").transition({
+                transform: 'translateX(0px)'
+            });
+        }
+    }
+
+    // /*只有长篇才能打开目录*/
+    // // if (${type!0}===0) {
+    $(".content").on("click", function (e) {
+        // if ($(".content").css("transform") === "matrix(1, 0, 0, 1, 0, 0)") {
+        //     $(".content").transition({
+        //         transform: 'translateX(250px)'
+        //     });
+        // } else {
+        $(".content").transition({
+            transform: 'translateX(0px)'
+        });
+        // }
+
+    });
+    // }
+</script>
+</body>
+
+</html>

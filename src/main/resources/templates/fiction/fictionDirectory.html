@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>小说目录</title>
+    <style>
+
+        table {
+            text-align: left;
+            width: 100%;
+        }
+
+        td:first-child {
+            width: 5%;
+        }
+
+        td:last-child {
+            width: 12%;
+        }
+
+        td:nth-child(2) {
+            width: 5%;
+        }
+
+        td:nth-child(3) {
+            width: 10%;
+        }
+
+        td:nth-child(4) {
+            width: auto;
+        }
+    </style>
+    <script src="../static/js/jquery-3.6.0.min.js"></script>
+</head>
+<body>
+<div style="width: 100%; margin: 30px; display: flex; justify-content: center;">
+    <div style="display: flex;align-items: center;width: 80%;">
+        <input id="search_input" type="text" style="width: 80%;" value="">
+        <button id="search_btn">搜索</button>
+    </div>
+</div>
+<table id="bookTable">
+    <tr>
+<!--        <th>序号</th>-->
+        <th>类型</th>
+        <th>分类</th>
+        <th>文件名</th>
+        <th>操作</th>
+    </tr>
+</table>
+<script>
+    function loadData(jsonData) {
+        const table = $("#bookTable");
+        // const jsonData = [{"id": 1, "bookName": "《潋滟生香》（未删节1-90章）作者：剑尘.txt", "type": 1, "categories": "玄幻奇幻", "categoriesId": 0, "lastRead": 14, "updateTime": 0, "del_flag": 0}, {"id": 2, "bookName": "《灭主异世销魂》（珍藏全本）作者：鸢轱之伈.txt", "type": 1, "categories": "玄幻奇幻", "categoriesId": 0, "lastRead": 177, "updateTime": 0, "del_flag": 0}, {"id": 3, "bookName": "《绝色神雕》（全本）作者：残风凋零.txt", "type": 1, "categories": "玄幻奇幻", "categoriesId": 0, "lastRead": 0, "updateTime": 0, "del_flag": 0}];
+        jsonData.forEach(book => {
+            const newRow = `
+                <tr>
+<!--                  <td>${'$'}{book.id}</td>-->
+                  <td>${'$'}{book.type}</td>
+                  <td>${'$'}{book.categories}</td>
+                  <td><a href="/fictionDetails/${'$'}{book.id}">${'$'}{book.bookName}</a></td>
+                  <td>
+                    <div>
+                      <button class="deleteBtn" data-id="${'$'}{book.id}">删除</button>
+                      <button class="topBtn" data-id="${'$'}{book.id}">置顶</button>
+                      <button class="otherBtn" data-book='${'$'}{JSON.stringify(book)}'>编辑</button>
+                    </div>
+                  </td>
+                </tr>
+              `;
+            table.append(newRow);
+        });
+    }
+
+    $(document).ready(function () {
+        $.get("/fiction/selList/-1", function (data) {
+            console.log('数据获取成功:', data);
+            loadData(data);
+        }).fail(function (xhr, status, error) {
+            console.error('数据获取失败:', error);
+        });
+        // loadData();
+
+        // 点击删除按钮事件
+        $(document).on('click', '.deleteBtn', function () {
+            const id = $(this).data('id');
+            console.log('删除按钮点击，ID为：' + id);
+            const currentRow = $(this).closest('tr');
+            $.get("/fiction/delFiction/" + id, function (data) {
+                console.log('数据获取成功:', data);
+                currentRow.remove();
+                alert('删除成功');
+            }).fail(function (xhr, status, error) {
+                console.error('数据获取失败:', error);
+            });
+        });
+
+        // 点击置顶按钮事件
+        $(document).on('click', '.topBtn', function () {
+            const id = $(this).data('id');
+            console.log('置顶按钮点击，ID为：' + id);
+            const currentRow = $(this).closest('tr');
+            $.get("/fiction/updateTime/" + id, function (data) {
+                console.log('数据获取成功:', data);
+                currentRow.insertAfter('#bookTable tr:first');
+            }).fail(function (xhr, status, error) {
+                console.error('数据获取失败:', error);
+            });
+        });
+
+        // 点击其他按钮事件
+        $(document).on('click', '.otherBtn', function () {
+            // console.log('其他按钮点击，文件名为：' + $(this).data('id'));
+            const bookData = jQuery(this).data('book')
+            // const dataObject = JSON.parse(bookData); // 使用JSON.parse()方法将JSON字符串转换为JavaScript对象
+            console.log(bookData + ' = '); // 打印book信息
+            if (bookData) {
+                console.log('书名：' + bookData.bookName + ' 分类 ' + bookData.categories + ' id ' + bookData.id);
+                // 可以继续处理 bookData 中的其他属性
+            } else {
+                console.log('未找到对应的 book 数据');
+            }
+
+        });
+
+        // 点击其他按钮事件
+        $(document).on('click', '#search_btn', function () {
+            // console.log('id: ' + $('#search_input').val());
+            const searchInput = $('#search_input').val();
+            const url = "/fictions/" + encodeURIComponent(searchInput);
+            window.location.href = url;
+            // $.get("/fictions?searchInput=" + $('#search_input').val(), function(data) {
+            // }).fail(function(xhr, status, error) {
+            //     console.error('搜索请求失败:', error);
+            // });
+            // $.get("/fiction/searchFictionByName/"+$('#search_input').val(), function(data) {
+            //     console.log('数据获取成功:', data);
+            //     $("#bookTable").find("tr:gt(0)").remove();
+            //     const table = $("#bookTable");
+            //     const jsonData = [{"id": 1, "bookName": "《潋滟生香》（未删节1-90章）作者：剑尘.txt", "type": 1, "categories": "玄幻奇幻", "categoriesId": 0, "lastRead": 14, "updateTime": 0, "del_flag": 0}, {"id": 2, "bookName": "《灭主异世销魂》（珍藏全本）作者：鸢轱之伈.txt", "type": 1, "categories": "玄幻奇幻", "categoriesId": 0, "lastRead": 177, "updateTime": 0, "del_flag": 0}, {"id": 3, "bookName": "《绝色神雕》（全本）作者：残风凋零.txt", "type": 1, "categories": "玄幻奇幻", "categoriesId": 0, "lastRead": 0, "updateTime": 0, "del_flag": 0}];
+            //     &lt;#&ndash; 遍历 jsonData 并渲染表格 &ndash;&gt;
+            // }).fail(function(xhr, status, error) {
+            //     console.error('数据获取失败:', error);
+            // });
+        });
+
+        $('#search_input').keypress(function (e) {
+            if (e.which === 13) {
+                // 用户按下回车键，执行搜索按钮的点击事件
+                $('#search_btn').click();
+            }
+        });
+    });
+</script>
+</body>
+</html>

@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Login</title>
+    <link rel="shortcut icon" href="#"/>
+    <style>
+  body, html {
+            height: 100%;
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .login-container {
+            text-align: center;
+            width: 300px; /* 设置容器宽度 */
+            margin: -150px auto 0; /* 自动左右居中，上边距为50px */
+            border: 1px solid #ccc; /* 可选：添加边框以显示容器位置 */
+            padding: 20px; /* 可选：添加内边距以增加内容与边框的间距 */
+        }
+
+    </style>
+</head>
+<body>
+<div class="login-container">
+    <h2>Login Form</h2>
+    <form id="loginForm">
+        <input type="text" id="username" name="username" placeholder="Username" required><br><br>
+        <input type="password" id="password" name="password" placeholder="Password" required><br><br>
+        <button type="submit">Login</button>
+    </form>
+    <p id="loginResult"></p>
+</div>
+
+<!-- jQuery -->
+<script src="../static/js/jquery-3.6.0.min.js"></script>
+<script>
+    $(document).ready(function () {
+        $('#loginForm').submit(function (event) {
+            event.preventDefault(); // Prevent the default form submission
+
+            // Get form data
+            var formData = {
+                username: $('#username').val(),
+                password: $('#password').val()
+            };
+
+            // AJAX POST request to Spring Boot backend
+            $.ajax({
+                type: 'POST',
+                url: '/login', // URL of the Spring Boot login endpoint
+                contentType: 'application/json',
+                data: JSON.stringify(formData),
+                success: function (response) {
+<!--                        alert(JSON.stringify(response));-->
+                    if (response.code === 200) {
+                        $('#loginResult').text('Login successful!'); // Update UI on success
+                        var originalUrl = response.data.originalUrl;
+                        if (originalUrl && originalUrl.length > 1) {
+                            window.location.href = originalUrl;
+                        } else {
+                            window.location.href = "/shareFile/index";
+                        }
+                        // console.log(JSON.stringify(data))
+                        // // window.location.href = '/shareFile/index'; // 替换成你想要打开的页面 URL
+                        // window.open('/shareFile/index', '_self')
+                        // // Optionally redirect or perform other actions on success
+                    } else {
+                        alert(response.msg);
+                    }
+                },
+                error: function (jqXHR, textStatus, errorThrown) {
+                    $('#loginResult').text('Login failed!'); // Update UI on error
+                    // Optionally handle different error scenarios
+                }
+            });
+        });
+    });
+
+</script>
+</body>
+</html>

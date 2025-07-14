@@ -1,0 +1,57 @@
+springboot 获取静态路径下的文件
+
+2024/3/16 11:47:26
+
+在 Spring Boot 中，可以通过 ResourceLoader 或者 ClassPathResource 来获取静态路径下的文件。以下是两种常用的方法：
+方法一：使用 ResourceLoader
+
+java
+
+import org.springframework.core.io.Resource;
+import org.springframework.core.io.ResourceLoader;
+import org.springframework.stereotype.Controller;
+import org.springframework.web.bind.annotation.GetMapping;
+
+@Controller
+public class FileController {
+
+    private final ResourceLoader resourceLoader;
+
+    public FileController(ResourceLoader resourceLoader) {
+        this.resourceLoader = resourceLoader;
+    }
+
+    @GetMapping("/file")
+    public ResponseEntity<Resource> getFile() {
+        Resource fileResource = resourceLoader.getResource("classpath:static/example.txt");
+        return ResponseEntity.ok()
+            .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=" + fileResource.getFilename())
+            .body(fileResource);
+    }
+}
+
+方法二：使用 ClassPathResource
+
+java
+
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.core.io.Resource;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.ResponseEntity;
+import org.springframework.stereotype.Controller;
+import org.springframework.web.bind.annotation.GetMapping;
+
+@Controller
+public class FileController {
+
+    @GetMapping("/file")
+    public ResponseEntity<Resource> getFile() throws IOException {
+        Resource fileResource = new ClassPathResource("static/example.txt");
+        return ResponseEntity.ok()
+            .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=" + fileResource.getFilename())
+            .body(fileResource);
+    }
+}
+
+以上代码示例假设需要获取静态路径下的 example.txt 文件。你可以根据实际情况修改文件名和路径。这样就可以在 Spring Boot 中获取静态路径下的文件并返回给客户端。
+

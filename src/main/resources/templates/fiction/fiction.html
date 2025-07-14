@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en" style="background-color: #E4F5FA;">
+<head>
+    <title>Books</title>
+    <!--    <link href="https://cdn.bootcss.com/twitter-bootstrap/3.4.0/css/bootstrap.css" rel="stylesheet">-->
+    <style>
+        .container {
+            display: grid;
+            grid-template-columns: repeat(8, 1fr);
+            gap: 10px;
+        }
+
+        .item {
+            /*padding: 10px;*/
+            text-align: center;
+            /*box-sizing: border-box;*/
+            /*border-right: 1px solid #ccc;*/
+            /*border-bottom: 1px solid #ccc;*/
+            /*text-decoration: none;*/
+            /*color: black;*/
+            /*display: block;*/
+        }
+    </style>
+</head>
+<script src="../static/js/jquery-3.6.0.min.js"></script>
+<body>
+<!--<span style="font-size: 25px; font-weight: bold;">-->
+<!--    Hello World-->
+<!--</span>-->
+
+<#--<div id="radioButtons" style="display: inline-block;margin-right: 10px;">
+    <#list categories as category>
+        <input type="radio" id="category${category.id}" data-sort="${category.sort}" data-name="${category.name}"
+               name="category" value="${category.id}">
+        <label for="category${category.id}">${category.name}</label>
+    </#list>
+    <input type="file" id="fileInput">
+    <button id="uploadButton" onclick="uploadButton()">上传文件</button>
+</div>-->
+<#list datas as data>
+    <h2>${data.categories!}</h2>
+    <div class="container">
+        <#list data.books as book>
+            <div class="item">
+                <a href="/fictionDetails/${book.id?c!}">${book.bookName!}</a>
+            </div>
+        </#list>
+    </div>
+</#list>
+<script>
+    $(document).ready(function () {
+        // $.get('/fiction/selCategories', function(jsonData) {
+        //     console.log('数据获取成功:', jsonData);
+        //     const radioButtonsDiv = $("#radioButtons");
+        // }).fail(function(xhr, status, error) {
+        //     console.error('数据获取失败:', error);
+        // });
+    });
+
+    /*function uploadButton() {
+        // 获取选中的单选按钮的属性值
+        var selectedCategoryId = $('input[name="category"]:checked').val();
+        var selectedCategorySort = $('input[name="category"]:checked').data('sort');
+        var selectedCategoryName = $('input[name="category"]:checked').data('name');
+
+        // alert(selectedCategoryId + '  ' + selectedCategorySort + '  ' + selectedCategoryName);
+
+        var file = $('#fileInput')[0].files[0];
+        var formData = new FormData();
+        formData.append('file', file);
+        formData.append('categoryId', selectedCategoryId);
+        formData.append('categorySort', selectedCategorySort);
+        formData.append('categoryName', selectedCategoryName);
+        $.ajax({
+            url: '/crash/upload',//地址不对需要修改
+            type: 'POST',
+            data: formData,
+            processData: false,
+            contentType: false,
+            success: function (response) {
+                alert(response);
+                window.location.reload();
+            },
+            error: function () {
+                alert('上传文件失败,请检查文件!!!');
+            }
+        });
+    }*/
+</script>
+</body>
+</html>

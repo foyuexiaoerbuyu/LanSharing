@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <style>
+        .btn-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            background-color: #f4f4f4;
+            padding: 10px;
+            z-index: 999;
+        }
+
+        table {
+            margin-top: 50px; /* 确保按钮 div 不会遮挡 table */
+            border-collapse: collapse;
+        }
+        .grid{
+            width: 245px;
+            height: 245px;
+            text-align: center;
+            vertical-align: middle;
+            padding: 10px;
+            border: 1px solid #ccc;
+        }
+        img {
+            width: 245px;
+            height: 245px;
+            max-width: 100%;
+            max-height: 100%;
+            display: inline-block;
+            vertical-align: middle;
+        }
+
+        .buttons {
+            margin-top: 15px;
+        }
+        .list-container {
+            display: none;
+            width: 100%; /* 使用视口宽度作为宽度 */
+            border-collapse: collapse;
+        }
+
+        .list-container th, .list-container td {
+            border: 1px solid #dddddd;
+            padding: 8px;
+            text-align: center;
+        }
+    </style>
+    <script src="https://cdn.staticfile.org/jquery/3.6.0/jquery.min.js"></script>
+    <title>图床_v0.2</title>
+</head>
+<body>
+<div class="btn-container">
+    <button onclick="toggleLayout()">切换布局</button>
+    <button onclick="randomImg()">随机图片</button>
+    <input type="file" id="file-upload" multiple />
+    <button id="upload-btn">上传</button>
+</div>
+<table id="grid-container">
+</table>
+
+<table class="list-container" id="list-container" >
+    <thead>
+    <tr>
+        <th>ID</th>
+        <th>Name</th>
+        <th>操作</th>
+    </tr>
+    </thead>
+    <tbody>
+    </tbody>
+</table>
+
+<script>
+    $(document).ready(function () {
+
+        // 请求数据并添加到表格
+        $.ajax({
+            url: '/imgBed/getAllImg', // 替换为你的后台数据接口URL
+            type: 'GET',
+            success: function(images){
+                // 成功获取数据后的操作
+                // var images = response.images; // 假设返回的数据结构为 { images: [...] }
+                if (images.code != 200) {
+                    alert('获取数据失败！');
+                    return;
+                }
+                // 添加数据到网格表格
+                var gridTable = $('#grid-container');
+                gridTable.empty(); // 清空已有数据
+
+                $.each(images.data, function(index, image) {
+                    var gridCell = $('<td class="grid"></td>');
+                    gridCell.append('<img src="' + image.url + '" alt="' + image.name + '" />');
+                    gridCell.append('<div class="buttons"><button onclick="copyImage(\'' + image.url + '\')">复制</button><button onclick="deleteImage(\'' + image.name + '\')">删除</button><button onclick="openImg(\'' + image.url + '\')">打开</button></div>');
+
+                    if (index % 5 === 0) {
+                        gridTable.append('<tr></tr>');
+                    }
+                    gridTable.find('tr:last').append(gridCell);
+                });
+
+                // 添加数据到列表表格
+                var listTable = $('#list-container');
+                listTable.find('tbody').empty(); // 清空已有数据
+
+                $.each(images.data, function(index, image) {
+                    var listRow = $('<tr></tr>');
+                    listRow.append('<td style="width: 3%">' + image.id + '</td>');
+                    listRow.append('<td style="width: 83%">' + image.name + '</td>');
+                    listRow.append('<td style="width: 14%"><button onclick="copyImage(\'' + image.url + '\')">复制</button><button onclick="deleteImage(\'' + image.name + '\')">删除</button><button onclick="openImg(\'' + image.url + '\')">打开</button></td>');
+
+                    listTable.find('tbody').append(listRow);
+                });
+
+            },
+            error: function(xhr, status, error) {
+                console.error('获取数据失败:', error);
+            }
+        });
+
+        $('#upload-btn').click(function () {
+            var formData = new FormData();
+            var files = $('#file-upload')[0].files;
+
+            if (!files) {
+                alert('请选择一个文件！');
+                return;
+            }
+
+            for (var i = 0; i < files.length; i++) {
+                formData.append('files', files[i]);
+            }
+
+            $.ajax({
+                url: '/imgBed/uploadImgs', // 替换为你的SpringBoot上传接口URL
+                type: 'POST',
+                data: formData,
+                processData: false,
+                contentType: false,
+                success: function(response){
+                    // 上传成功后的操作，比如将上传的图片显示在页面上
+                    copy(response);
+                    alert('上传成功！'+response);
+                    window.location.reload();
+                },
+                error: function(xhr, status, error) {
+                    alert('上传失败！');
+                }
+            });
+        });
+
+    });
+
+    /*随机图片*/
+    function randomImg() {
+        // var url = location.protocol + "//" + location.hostname + ":" + (location.port || "80") + location.pathname;
+        var url = location.protocol + "//" + location.hostname + ":" + (location.port || "80")+'/imgBed/randomAcqImgUri';
+        alert(url);
+        copy(url);
+        // window.open(window.location.href.replace('/imgBed', '/imgBed/randomAcqImgUri'));
+    }
+    function toggleLayout() {
+        var gridContainer = document.getElementById('grid-container');
+        var listContainer = document.getElementById('list-container');
+
+        if (gridContainer.style.display !== 'none') {
+            gridContainer.style.display = 'none';
+            listContainer.style.display = 'table';
+        } else {
+            gridContainer.style.display = 'table';
+            listContainer.style.display = 'none';
+        }
+    }
+
+    function copy(clipboardText) {
+        if (navigator.clipboard && window.isSecureContext) {
+            // 使用navigator.clipboard API复制
+            navigator.clipboard.writeText(clipboardText).then(function () {
+                console.log('复制成功');
+            }, function (err) {
+                console.error('复制失败:', err);
+            });
+        } else {
+            // 不支持Clipboard API的备用方案
+            // 创建一个临时的textarea元素
+            var textArea = document.createElement("textarea");
+            textArea.value = clipboardText;
+            document.body.appendChild(textArea);
+            textArea.focus();
+            textArea.select();
+            try {
+                var successful = document.execCommand('copy');
+                var msg = successful ? '成功' : '失败';
+                console.log('Fallback: 复制 ' + msg);
+            } catch (err) {
+                console.error('Fallback: 无法复制', err);
+            }
+            // 移除临时创建的textarea
+            document.body.removeChild(textArea);
+        }
+    }
+
+    function copyImage(imageUrl) {
+        copy(imageUrl);
+        alert('复制成功！'+imageUrl);
+    }
+
+    function deleteImage(fileName) {
+        // $('td:contains("' + fileName + '")').parent().remove();
+        // 删除图片逻辑
+        $.get('/imgBed/delImg?fileName=' + fileName, function (data) {
+            console.log('数据获取成功:', data);
+            // alert('删除成功！'+fileName);
+            // 在成功删除后，移除 grid-container 中的图片
+            $('#grid-container img[alt="' + fileName + '"]').closest('td.grid').remove();
+            // 移除 list-container 中的图片
+            $('#list-container td:contains("' + fileName + '")').parent().remove();
+            // window.location.reload();
+        }).fail(function (xhr, status, error) {
+            console.error('数据获取失败:', error);
+        });
+    }
+
+    function openImg(url) {
+        window.open(url);
+    }
+</script>
+</body>
+</html>

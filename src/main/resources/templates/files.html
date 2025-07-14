@@ -1,9 +1,16 @@
 <!DOCTYPE html>
+<#setting number_format="#">
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <title>file upload and download</title>
-    <link href="https://cdn.bootcss.com/twitter-bootstrap/3.4.0/css/bootstrap.css" rel="stylesheet">
+    <link href="../static/css/bootstrap.css" rel="stylesheet">
+    <!--    <script src="https://cdn.bootcss.com/jquery/3.3.1/jquery.min.js"></script>-->
+    <script src="../static/js/bootstrap.min.js"></script>
+    <!--    <link rel="shortcut icon" href="http://shared.ydstatic.com/images/favicon.ico" type="image/x-icon">-->
+    <link rel="shortcut icon" href="../static/img/favicon.ico" type="image/x-icon">
+    <!--    <script src="../static/js/jquery-3.6.0.min.js"></script>-->
+    <script src="../static/js/jquery-3.1.1.min.js"></script>
 </head>
 <body>
 <div class="container">
@@ -20,7 +27,8 @@
                 </div>
                 <button type="button" id="upload" class="btn btn-success">upload</button>
                 <button type="button" id="stopService" class="btn btn-success">stopService</button>
-                <button type="button" class="btn btn-success" onclick="openMyBlog()">写博客</button>
+<!--                <button type="button" class="btn btn-success" onclick="openMyBlog()">写博客</button>-->
+                <button type="button" class="btn btn-success" onclick="openTmpNotepad()">临时记事本</button>
             </form>
         </div>
         <div class="panel-footer">
@@ -28,8 +36,8 @@
             <table class="table">
                 <thead>
                 <tr>
-                    <th style="width: 30%">file name</th>
-                    <th style="width: 40%">upload time</th>
+                    <th style="width: 70%">file name</th>
+                    <th style="width: 20%">upload time</th>
                     <th>download</th>
                     <th>copyLink</th>
                     <th>deleteFile</th>
@@ -37,25 +45,32 @@
                 </thead>
                 <tbody>
                 <#if data?size gt 0>
-                <#list data as file>
-                <tr>
-                    <td>${file.name}</td>
-                    <td>${file.uploadTime?string("yyyy-MM-dd")}</td>
+                    <#list data as file>
+                <tr id="file-row-${file.id}">
+                    <td>${file.fileName}</td>
                     <td>
-                        <a href="download/${file.name}" data-id="${file.name}" class="btn btn-primary">download</a>
+                        <#if file.uploadTime??>
+                        ${file.uploadTime?string("yyyy-MM-dd HH:mm:ss")}
+                        <#else>
+                        无
+                    </#if>
                     </td>
-                        <td>
-                        <a data-id="${file.name}" class="btn btn-primary" onclick = 'copyLink("${file.name}")'>copyLink</a>
-                        </td>
-                        <td>
-                            <a data-id="${file.name}" class="btn btn-primary" onclick = 'getInfo("${file.name}")'>deleteFile</a>
-                        </td>
-                    </tr>
-                    </#list>
-                    <#else>
-                    <tr>
-                        <td colspan="3" class="text-center">please upload a file.</td>
-                    </tr>
+                    <td>
+                        <a href="/shareFile/download/${file.id}" data-id="${file.id}" class="btn btn-primary">download</a>
+                    </td>
+                    <td>
+                        <a data-id="${file.id}" class="btn btn-primary" onclick = 'copyLink("${file.id}")'>copyLink</a>
+                    </td>
+                    <td>
+                        <a data-id="${file.id}" class="btn btn-primary"
+                           onclick='deleteFile("${file.id}")'>deleteFile</a>
+                    </td>
+                </tr>
+                </#list>
+                <#else>
+                <tr>
+                    <td colspan="3" class="text-center">please upload a file.</td>
+                </tr>
                 </#if>
                 </tbody>
                 </table>
@@ -63,11 +78,7 @@
         </div>
         <!--        <img src="/QrTest">-->
     </div>
-    <script src="https://cdn.bootcss.com/jquery/3.3.1/jquery.min.js"></script>
-    <script src="https://cdn.bootcss.com/twitter-bootstrap/4.3.1/js/bootstrap.min.js"></script>
-<!--    <script type="text/javascript" src="./js/qrcode.min.js"  rel="stylesheet"></script>-->
-<!--    <script src="./js/jquery.min.js"  rel="stylesheet"></script>-->
-<!--    <script src="./js/myutils.js"  rel="stylesheet"></script>-->
+
 
 <script type="text/javascript">
     // $(document).ready(function() {
@@ -81,14 +92,14 @@
 
     $("#upload").on("click",function () {
         var fileObj = document.getElementById("file").files[0];
-        if (fileObj.size > 200 * 1024 * 1024) {
-            alert('上传文件大小不能超过200MB');
-            return
-        }
+        // if (fileObj.size > 200 * 1024 * 1024) {
+        //     alert('上传文件大小不能超过200MB');
+        //     return
+        // }
         var form = new FormData();
         form.append("file",fileObj);
         var xhr = new XMLHttpRequest();
-        xhr.open("post","/upload",true);
+        xhr.open("post","/shareFile/upload",true);
         xhr.onload = function(event){
             alert(event.currentTarget.responseText);
             window.location.href = window.location.href;
@@ -96,40 +107,90 @@
         xhr.send(form);
         });
         $("#stopService").on("click",function () {
+            if (!confirm("点击确定后服务将彻底停止!")){
+                return
+            }
             $.ajax({
-                url: '/stopService/',
+                url: '/shareFile/stopService/',
                 type: 'get',
                 success: function (data) {
                     // alert(data.msg);
                     window.location.href = window.location.href;
-                },error:function (err) {
+                }, error: function (err) {
                     alert(err)
                 }
-            })
+            });
             alert("服务已停止");
             window.location.href = window.location.href;
         });
 
-        function getInfo(fileName) {
+    function deleteFile(id) {
             $.ajax({
-                url: '/deleteFile/'+fileName,
+                url: '/shareFile/deleteFile/'+id,
                 type: 'get',
                 success: function (data) {
                     // alert(data.msg);
-                    window.location.href = window.location.href;
+                    // window.location.href = window.location.href;
+                    document.getElementById('file-row-' + id).remove();
                 },error:function (err) {
                     alert(err)
                 }
-            })
+            });
         }
 
     function copyLink(fileName) {
-        alert(serverUrl + '/download/' + fileName);
+        let clipboardText = serverUrl + '/shareFile/download/' + fileName;
+        if (navigator.clipboard && window.isSecureContext) {
+            // 使用navigator.clipboard API复制
+            navigator.clipboard.writeText(clipboardText).then(function() {
+                console.log('复制成功');
+            }, function(err) {
+                console.error('复制失败:', err);
+            });
+        } else {
+            // 不支持Clipboard API的备用方案
+            // 创建一个临时的textarea元素
+            var textArea = document.createElement("textarea");
+            textArea.value = clipboardText;
+            document.body.appendChild(textArea);
+            textArea.focus();
+            textArea.select();
+            try {
+                var successful = document.execCommand('copy');
+                var msg = successful ? '成功' : '失败';
+                console.log('Fallback: 复制 ' + msg);
+            } catch (err) {
+                console.error('Fallback: 无法复制', err);
+            }
+            // 移除临时创建的textarea
+            document.body.removeChild(textArea);
+        }
+        alert(clipboardText);
     }
 
     function openMyBlog() {
         window.open( protocol + "//" + hostname+':8087', '_blank');
+    }
+    function openTmpNotepad() {
+        // alert(generateRandomString());
+        if (confirm("点击确定使用默认记事本,点击取消新建记事本")) {
+            window.open( serverUrl+'/tmpNotepad?pageNumber=tmp_notepad', '_blank');
+            return
+        }
+        window.open( serverUrl+'/tmpNotepad?pageNumber='+generateRandomString(), '_blank');
+    }
 
+    function generateRandomString() {
+        var characters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+        var length = 6;
+        var randomString = '';
+
+        for (var i = 0; i < length; i++) {
+            var randomIndex = Math.floor(Math.random() * characters.length);
+            randomString += characters.charAt(randomIndex);
+        }
+
+        return randomString;
     }
 </script>
 </body>

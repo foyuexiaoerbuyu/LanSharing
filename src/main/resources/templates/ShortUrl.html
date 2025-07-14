@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>短链接生成器</title>
+    <script src="https://code.jquery.com/jquery-3.1.1.min.js"></script>
+    <script src="./../static/js/myutils.js"></script>
+</head>
+<body>
+<h1>短链接生成器</h1>
+<input type="text" id="originalUrl" placeholder="请输入原始链接">
+<button onclick="generateShortUrl()">生成短链接</button>
+<button onclick="getOriginalUrl()">获取短链接</button>
+<p>短链接: <span id="shortUrl"></span>
+    <button onclick="CopyUtils.copyText(document.getElementById('shortUrl').innerText)">复制</button>
+</p>
+
+<script>
+    var CopyUtils = {
+        copyText: function (text) {
+            var textArea = document.createElement("textarea");
+            textArea.value = text;
+            document.body.appendChild(textArea);
+            textArea.select();
+            document.execCommand('copy');
+            document.body.removeChild(textArea);
+        }
+    };
+
+    function generateShortUrl() {
+        var originalUrl = document.getElementById('originalUrl').value;
+        // 发起请求到后端生成短链接, 将生成的短链接显示在页面上
+        // var originalUrl = "https://www.example.com/very-long-url";
+        $.ajax({
+            type: "POST",
+            url: "/shorturl/generate",
+            contentType: "application/json",
+            data: JSON.stringify({'originalUrl': originalUrl}), // 将数据转换为 JSON 字符串
+            success: function (response) {
+                // 处理生成的短链接
+                // console.log("生成的短链接：" + JSON.stringify(response));
+                if (response.code === 200) {
+                    $('#shortUrl').text(response.data.shortUrl);
+                    return;
+                }
+                alert("生成短链接失败");
+            },
+            error: function (err) {
+                alert("生成短链接异常");
+                console.error("生成短链接失败");
+            }
+        });
+    }
+
+    function getOriginalUrl() {
+        var shortCode = document.getElementById('originalUrl').value;
+        // 发起请求到后端生成短链接, 将生成的短链接显示在页面上
+        $.ajax({
+            type: "GET",
+            url: "/shorturl/getShortUrl/" + shortCode,
+            success: function (response) {
+                // 处理获取的原始链接
+                // console.log("获取的原始链接：" + JSON.stringify(response));
+                if (response.code === 200) {
+                    window.open(response.data.originalUrl);
+                    return;
+                }
+                alert("获取原始链接失败");
+                // $('#shortUrl').text(response);
+            },
+            error: function (err) {
+                alert("获取原始链接异常");
+                console.error("获取原始链接失败");
+            }
+        });
+    }
+
+</script>
+</body>
+</html>

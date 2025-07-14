@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>音乐搜索</title>
+    <!--    <script src="https://code.jquery.com/jquery-3.1.1.min.js"></script>-->
+    <script src="../static/js/jquery-3.6.0.min.js"></script>
+
+    <style>
+        li {
+            margin: 3px;
+            border: 1px solid black;
+            list-style-type: none;
+            padding: 3px;
+        }
+
+        button {
+            margin-left: 7px;
+            padding: 5px;
+        }
+
+        .selected {
+            border: #ff5f00 1px solid;
+        }
+
+        /*横向滑动*/
+        #tags {
+            width: 42%;
+            overflow-x: scroll;
+            white-space: nowrap;
+        }
+
+        /*隐藏滚动条*/
+        ::-webkit-scrollbar {
+            display: none;
+            /* Chrome Safari */
+        }
+
+        /* 新增：调整包含按钮的容器样式 */
+        #uploadDialog div {
+            display: flex;
+            flex-wrap: wrap;
+        }
+
+        /* 新增：调整按钮间距 */
+        #uploadDialog button {
+            margin: 5px;
+        }
+    </style>
+</head>
+<body>
+<div style="font-size:14px;color: rgb(252, 85, 49);">
+    选择文件点击标签:根据标签上传文件;单点标签:查询此标签相关的音乐数据
+</div>
+<div id="uploadDialog" style="display: flex;margin-top:10px;margin-bottom:10px;">
+    <div style="display: flex; align-items: center;">
+        <input type="file" id="fileInput" multiple style="display: none;">
+        <button onclick="$('#fileInput').click();">选择文件</button>
+        <input id="tagInput" style="width: 200px;height: 20px;"/>
+        <button onclick="addTag()">添加Tag</button>
+        <button onclick="reClassify()">恢复分类</button>
+        <button class="tagBtn"
+                data-item='{"id":-1,"tagName":"","createTime":1715491372403,"updateTime":0,"sort":0}'>全部
+        </button>
+        <div id="tags" style="display: block; ">
+        </div>
+    </div>
+</div>
+<div id="tag" style="align-content: center;margin: 5px 10px 5px 0;padding: 10px; display: none">
+    <!--暂时隐藏-->
+    <button>古典音乐</button>
+    <button>古典音乐</button>
+    <button>古典音乐</button>
+    <button>古典音乐</button>
+    <button style="float: right">流行音乐</button>
+</div>
+
+<div style="width: 100%;justify-content: center;">
+    <input id="search" style="width: 99%;padding: 5px;" value="江山无限">
+</div>
+
+<div id="test" style="border: #1b1d21; width: 100%;  display: flex; justify-content: center; align-items: center;">
+    <ul id="musicList"
+        style="max-height: 350px; overflow: auto; border: #1b1d21 1px solid; padding: 10px; width: 100%;">
+        <!--        <li>1</li>-->
+        <!--        <li>2</li>-->
+    </ul>
+</div>
+
+<div id="footer">
+    <audio id="musicPlayer" controls="controls" style="width:900px;"></audio>
+    <div style="float: right;align-content: center;margin: 10px;">
+        <a href="#" id="prevPage">上一页</a>
+        <label for="pageNumber"></label><input id="pageNumber"
+                                               style="border: 2px solid #1b1d21; width: 50px;align-content: center;text-align: center;margin: 5px"
+                                               value="12">
+        <a href="#" id="nextPage">下一页</a>
+    </div>
+</div>
+</body>
+<script>
+    //分类按钮鼠标横向滑动
+    var container = document.querySelector('#tags');
+    container.addEventListener('wheel', function (event) {
+        event.preventDefault();
+        container.scrollLeft += event.deltaY;
+    });
+
+    function reClassify() {
+        alert("已注释,需解开后执行");
+        // $.ajax({
+        //     url: 'musics/startClassify/', // 后端接口URL
+        //     type: 'GET', // 请求类型
+        //     contentType: 'application/json', // 指定Content-Type
+        //     success: function (response) {
+        //         // 处理成功的回调函数
+        //         console.log('数据提交成功:', response);
+        //         window.location.reload();
+        //     },
+        //     error: function (xhr, status, error) {
+        //         // 处理错误的回调函数
+        //         console.error('数据提交失败:', error);
+        //     }
+        // });
+    }
+    function addTag() {
+        const tagName = $("#tagInput").val();
+        if (tagName.trim() !== "") {
+            $.ajax({
+                url: 'musics/addTag/' + tagName, // 后端接口URL
+                type: 'POST', // 请求类型
+                contentType: 'application/json', // 指定Content-Type
+                success: function (response) {
+                    // 处理成功的回调函数
+                    console.log('数据提交成功:', response);
+                    window.location.reload();
+                },
+                error: function (xhr, status, error) {
+                    // 处理错误的回调函数
+                    console.error('数据提交失败:', error);
+                }
+            });
+            /*$("#tags").append('<button class="tagBtn"  onclick="uploadFiles()">' + tag + '</button>');
+            $("#tagInput").val(""); // 清空输入框*/
+        }
+    }
+
+    function uploadFiles(item) {
+
+        // 打印item的数据
+        console.log(item);
+        // 在这里执行上传文件的逻辑
+
+        var formData = new FormData();
+        var files = $("#fileInput")[0].files;
+        // for(var i = 0; i < files.length; i++) {
+        //     formData.append("files[]", files[i]);
+        // }
+        // 判断是否有文件被选择
+        // var files = document.getElementById('fileInput').files;
+        if (files.length > 0) {
+            // 如果有文件被选择，添加文件到 FormData 对象
+            for (var i = 0; i < files.length; i++) {
+                formData.append("files[]", files[i]);
+            }
+        }
+        // 将按钮名称和ID作为请求体的一部分发送
+        formData.append("tagName", item.tagName);
+        formData.append("tagId", item.id);
+
+        // 获取按钮的名称（name 属性值）
+        var name = $(this).text();
+        // 在控制台输出这些值
+        console.log("Name: " + name + " ID: " + item.id + " item: " + JSON.stringify(item));
+
+// 发送Ajax请求
+        $.ajax({
+            url: "/musics/upload",
+            type: "POST",
+            data: formData,
+            processData: false,
+            contentType: false,
+            success: function (response) {
+                if (response.data) {
+                    $("#musicList").html('');
+                    // $("#tags").append('<button class="tagBtn" data-item=\'' + JSON.stringify(item) + '\'>' + item.tagName + '</button>');
+                    $.each(response.data, function (index, song) {
+                        // 创建列表项元素
+                        var $li = $("<li>");
+                        // 设置列表项的文本为歌曲名称
+                        $li.text(song.name);
+                        // 存储歌曲数据到列表项的自定义属性中
+                        $li.data("song", song);
+                        // 将列表项添加到指定的父元素中
+                        $("#musicList").append($li);
+                    });
+                    return;
+                }
+                alert(response.msg);
+                console.log("上传成功:", response);
+            },
+            error: function (xhr, status, error) {
+                console.error("上传失败:", error);
+            }
+        });
+    }
+
+    function initTags() {
+        $.ajax({
+            url: "/musics/getMusicTags",
+            type: "GET",
+            dataType: "json", // 根据实际返回的数据类型设置
+            success: function (response) {
+                // 请求成功回调函数，response为响应 数据
+                // alert(JSON.stringify(response));
+                $.each(response, function (index, item) {
+                    $("#tags").append('<button class="tagBtn" data-item=\'' + JSON.stringify(item) + '\'>' + item.tagName + '</button>');
+                });
+
+                $(document).on("click", ".tagBtn", function () {
+                    var itemData = $(this).data('item');
+                    uploadFiles(itemData);
+                });
+            },
+            error: function (jqXHR, textStatus, errorThrown) {
+                // 请求失败回调函数，可将错误信息输出到控制台
+                console.log(textStatus + ": " + errorThrown);
+                alert(textStatus + ": " + errorThrown);
+            }
+        });
+    }
+
+    function initMusic() {
+        $.ajax({
+            url: "/musics/getMusicsByTag/",
+            type: "GET",
+            dataType: "json", // 根据实际返回的数据类型设置
+            data: {"tagName": ""},
+            success: function (response) {
+                // 请求成功回调函数，response为响应数据
+                // alert(JSON.stringify(response));
+                // 遍历歌曲数组，创建并添加列表项
+                if (response.code !== 200) {
+                    alert(response.msg);
+                    return;
+                }
+                $.each(response.data, function (index, song) {
+                    // 创建列表项元素
+                    var $li = $("<li>");
+                    // 设置列表项的文本为歌曲名称
+                    $li.text(song.name);
+                    // 存储歌曲数据到列表项的自定义属性中
+                    $li.data("song", song);
+                    // 将列表项添加到指定的父元素中
+                    $("#musicList").append($li);
+                });
+
+            },
+            error: function (jqXHR, textStatus, errorThrown) {
+                // 请求失败回调函数，可将错误信息输出到控制台
+                console.log(textStatus + ": " + errorThrown);
+                alert(textStatus + ": " + errorThrown);
+            }
+        });
+    }
+
+    $(function () {
+        initTags();
+        initMusic();
+    });
+
+    $("#musicList").on("click", "li", function () {
+        $(this).siblings('li').removeClass('selected');
+        $(this).addClass('selected');
+        // 获取点击的列表项的歌曲数据
+        var songData = $(this).data("song");
+        // 播放对应的音乐
+        var musicPlayer = document.getElementById("musicPlayer");
+        // musicPlayer.src = songData.audioUrl;
+        musicPlayer.src = songData.url;
+        musicPlayer.play();
+    });
+
+
+    $("#search").keypress(function (event) {
+        console.log("搜索关键词：" + event.which);
+        if (event.which === 13) {
+            searchMusic();
+        }
+    });
+
+    $("#prevPage").click(function () {
+        var pageNumber = parseInt($("#pageNumber").val());
+        $("#pageNumber").val(pageNumber - 1);
+        // 调用后台查询方法，替换 ul 列表数据
+        replaceMusicList();
+    });
+
+    $("#nextPage").click(function () {
+        var pageNumber = parseInt($("#pageNumber").val());
+        $("#pageNumber").val(pageNumber + 1);
+        // 调用后台查询方法，替换 ul 列表数据
+        replaceMusicList();
+    });
+
+    function searchMusic() {
+        var keyword = $("#search").val();
+        console.log("搜索关键词：" + keyword);
+        // 调用后台的搜索方法，根据关键词查询数据
+        // 替换 ul 列表数据
+        replaceMusicList();
+    }
+
+    function replaceMusicList() {
+        // 示例代码中只添加了两个 <li> 元素作为示例数据
+        // var musicList = [
+        //     "<li>歌曲1</li>",
+        //     "<li>歌曲2</li>"
+        // ];
+        // $("#musicList").html(musicList.join(""));
+
+        var keyword = $("#search").val();
+        $.ajax({
+            url: "/musics/searchMusics",
+            type: "GET",
+            data: {
+                musicName: keyword
+            },
+            dataType: "json",
+            success: function (response) {
+                if (response.code !== 200) {
+                    alert(response.msg);
+                    return;
+                }
+                $("#musicList").empty();
+                $.each(response.data, function (index, song) {
+                    var $li = $("<li>");
+                    $li.text(song.name);
+                    $li.data("song", song);
+                    $("#musicList").append($li);
+                });
+            },
+            error: function (jqXHR, textStatus, errorThrown) {
+                console.log(textStatus + ": " + errorThrown);
+                alert(textStatus + ": " + errorThrown);
+            }
+        });
+    }
+</script>
+</html>

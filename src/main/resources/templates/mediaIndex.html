@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>文件目录</title>
+    <script src="../static/js/jquery-3.6.0.min.js"></script>
+    <script src="../static/js/myutils.js"></script>
+    <style>
+        #directory-list div {
+            border: 1px solid #ccc;
+            padding: 10px;
+            margin: 5px;
+            cursor: pointer;
+        }
+
+        #directory-list div:hover {
+            background-color: #f0f0f0;
+        }
+
+        #directory-list div.selected {
+            background-color: #d0e0f0;
+        }
+    </style>
+</head>
+<body>
+<h1>文件目录</h1>
+<div style="display: flow">
+    <button id="create-directory">创建文件目录</button>
+    <button id="create-init">初始化文件目录</button>
+    <button id="delete-directory">删除选中</button>
+    <button id="copy-id">复制id</button>
+    <button id="backUpDir">返回上一级</button>
+    <input type="file" id="file-upload" multiple/>
+    <button id="upload-button">上传文件</button>
+    <!--    <button id="delete-button">删除文件</button>-->
+</div>
+<div id="directory-list"></div>
+
+<script>
+    $(document).ready(function () {
+        loadDirectories();
+
+        $('#create-directory').click(function () {
+            const dirName = prompt("Enter directory name:");
+            if (dirName) {
+                $.ajax({
+                    url: '/media/createDirectory',
+                    type: 'POST',
+                    contentType: 'application/json',
+                    data: JSON.stringify({
+                        name: dirName,
+                        parentId: currDir.id
+                    }),
+                    success: function (result) {
+                        if (result.code !== 200) {
+                            alert(result.msg)
+                            return;
+                        }
+                        console.log(JSON.stringify(result))
+                        loadDirectories(currDir.id);
+                    }
+                });
+            }
+        });
+
+        $('#create-init').click(function () {
+            $.ajax({
+                url: '/media/init',
+                type: 'GET',
+                contentType: 'application/json',
+                success: function (response) {
+                    alert(response.msg);
+                    loadDirectories();
+                }
+            });
+        });
+
+        $('#delete-directory').click(function () {
+            const selectedIds = [];
+            $('#directory-list div.selected').each(function () {
+                selectedIds.push($(this).data('id'));
+            });
+            if (selectedIds.length > 0) {
+                $.ajax({
+                    url: '/media/deleteDirectories',
+                    type: 'POST',
+                    contentType: 'application/json',
+                    data: JSON.stringify(selectedIds),
+                    success: function () {
+                        loadDirectories();
+                    }
+                });
+            } else {
+                alert("请选择要删除的目录");
+            }
+        });
+
+        $('#copy-id').click(function () {
+            const selectedIds = [];
+            $('#directory-list div.selected').each(function () {
+                selectedIds.push($(this).data('id'));
+            });
+            if (selectedIds.length > 0) {
+                copyStr(window.location.href.toString().replace('index', 'directories?id=' + selectedIds[0]))
+                alert("复制成功")
+            } else {
+                alert("请选择要复制的item");
+            }
+        });
+
+        $('#backUpDir').click(function () {
+            $.get('/media/directories' + (currDir.parentId ? '?id=' + currDir.parentId : ''), function (result) {
+                currDir = result.data;
+                refreshList(result.data.children);
+            });
+        });
+
+        $('#upload-button').click(function () {
+            const fileInput = $('#file-upload')[0];
+            if (fileInput.files.length > 0) {
+                const formData = new FormData();
+                for (let i = 0; i < fileInput.files.length; i++) {
+                    formData.append('files', fileInput.files[i]);
+                }
+                // 如果 currDir.id 为 null，则不添加 id 参数
+                if (currDir && currDir.id !== null) {
+                    formData.append('id', currDir.id);
+                }
+
+                $.ajax({
+                    url: '/media/file/upload',
+                    type: 'POST',
+                    data: formData,
+                    processData: false,
+                    contentType: false,
+                    success: function () {
+                        loadDirectories(currDir.id);
+                    },
+                    error: function () {
+                        alert('File upload failed');
+                    }
+                });
+            } else {
+                alert('Please select files to upload');
+            }
+        });
+    });
+
+    let currItem;
+    let currDir;
+
+    function loadDirectories(id) {
+        if (!id) {
+            currItem = null;
+        }
+
+        $.get('/media/directories' + (id ? '?id=' + id : ''), function (result) {
+            currDir = result.data;
+            refreshList(result.data.children);
+        });
+    }
+
+    function refreshList(data) {
+        $('#directory-list').empty();
+        data.forEach(function (item, index, array) {
+            if (index === 0) {
+                currItem = item;
+            }
+            const dirElement = $('<div>').text(item.name).data('id', item.id);
+            dirElement.dblclick(function () {
+                currItem = item;
+                if (item.isDir) {
+                    loadDirectories($(this).data('id'));
+                } else {
+                    // window.open('/media/directory?parentId=' + $(this).data('id'), '_blank');
+                    const fileType = item.type;
+                    const filePath = item.path;
+                    if (fileType.startsWith('audio') || fileType.startsWith('video')) {
+                        window.open(extractRelativePath(filePath), '_blank');
+                    } else {
+                        window.location.href = '/media/file/download?fileId=' + $(this).data('id');
+                    }
+                }
+            });
+            dirElement.click(function (event) {
+                if (event.ctrlKey) {
+                    $(this).toggleClass('selected');
+                } else if (event.shiftKey) {
+                    const firstSelected = $('#directory-list div.selected').first();
+                    const lastSelected = $('#directory-list div.selected').last();
+                    const currentIndex = $('#directory-list div').index(this);
+                    const firstIndex = $('#directory-list div').index(firstSelected);
+                    const lastIndex = $('#directory-list div').index(lastSelected);
+                    const start = Math.min(currentIndex, firstIndex);
+                    const end = Math.max(currentIndex, lastIndex);
+                    $('#directory-list div').slice(start, end + 1).addClass('selected');
+                } else {
+                    $('#directory-list div').removeClass('selected');
+                    $(this).addClass('selected');
+                }
+            });
+            $('#directory-list').append(dirElement);
+        });
+    }
+
+    function extractRelativePath(fullPath) {
+        // 定义要截取的起始位置
+        const startIndex = fullPath.indexOf('\\media\\');
+
+        // 如果找到了起始位置，截取并返回相对路径
+        if (startIndex !== -1) {
+            return fullPath.substring(startIndex);
+        } else {
+            // 如果没有找到，返回原路径或处理错误
+            return fullPath;
+        }
+    }
+</script>
+</body>
+</html>

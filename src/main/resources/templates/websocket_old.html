@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>WebSocket</title>
+    <script type="text/javascript">
+        var socket;
+
+        function init() {
+            var url = "ws://192.144.219.245:8885"; // WebSocket 服务器的 URL
+            socket = new WebSocket(url);
+
+            // 监听 WebSocket 连接建立事件
+            socket.onopen = function () {
+                console.log("WebSocket 连接已建立");
+            };
+
+            // 监听 WebSocket 接收到消息事件
+            socket.onmessage = function (event) {
+                var message = event.data;
+                displayMessage(message);
+            };
+
+            // 监听 WebSocket 连接关闭事件
+            socket.onclose = function () {
+                console.log("WebSocket 连接已关闭");
+            };
+        }
+
+        function sendMessage() {
+            var inputElement = document.getElementById("messageInput");
+            var message = inputElement.value;
+
+            if (socket && socket.readyState === WebSocket.OPEN) {
+                socket.send(message);
+            }
+
+            inputElement.value = "";
+        }
+
+        function displayMessage(message) {
+            var displayArea = document.getElementById("displayArea");
+            displayArea.innerHTML += message + "<br>";
+        }
+    </script>
+</head>
+<body onload="init()">
+<input type="text" id="messageInput">
+<button onclick="sendMessage()">发送</button>
+<div id="displayArea"></div>
+</body>
+</html>

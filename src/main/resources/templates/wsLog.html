@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>在线日志</title>
+    <style>
+        #logContainer {
+            height: 500px;
+            overflow-y: auto;
+            border: 1px solid #ccc;
+            padding: 10px;
+        }
+
+        .logEntry {
+            white-space: pre;
+            margin-bottom: 10px;
+        }
+    </style>
+</head>
+<body>
+<div>
+    <button onclick="displayCurrentURL()">点击这里获取地址栏地址</button>
+</div>
+<div id="logContainer"></div>
+
+<script>
+    function displayCurrentURL() {
+        // 获取整个 URL
+        // 获取整个 URL：使用 window.location.href。
+        //获取主机名（域名）部分：使用 window.location.hostname。
+        // 获取路径部分：使用 window.location.pathname。
+        // 获取端口号：使用 window.location.port。
+        // 获取协议：使用 window.location.protocol。
+        var wsURL = 'ws://'+window.location.hostname+':'+window.location.port+'/wsLog';
+        // 创建一个临时的 textarea 元素
+        var textarea = document.createElement('textarea');
+        textarea.value = wsURL;
+
+        // 将 textarea 添加到文档中
+        document.body.appendChild(textarea);
+
+        // 选中 textarea 的内容
+        textarea.select();
+
+        // 尝试复制选中的内容到剪贴板
+        document.execCommand('copy');
+
+        // 移除 textarea 元素
+        document.body.removeChild(textarea);
+
+        // 提示用户复制成功
+        alert('地址已复制到剪贴板: ' + textarea.value);
+    }
+
+    const MAX_LOGS = 500; // 最大日志数量
+
+    // 创建WebSocket连接
+    const socket = new WebSocket('ws://localhost:8088/wsLog');
+
+    // 日志数组
+    const logs = [];
+
+    // 监听WebSocket连接事件
+    socket.onopen = function() {
+        console.log('WebSocket连接已打开');
+    };
+
+    // 监听WebSocket消息事件
+    socket.onmessage = function(event) {
+        const logContainer = document.getElementById('logContainer');
+
+        // 将收到的日志消息添加到日志数组中
+        logs.push(event.data);
+
+        // 限制日志数组的长度为最大日志数量
+        if (logs.length > MAX_LOGS) {
+            logs.splice(0, logs.length - MAX_LOGS); // 删除旧的日志条目
+        }
+
+        // 更新日志容器的内容
+        logContainer.innerHTML = logs.map(log => '<div class="logEntry">' + log + '</div>').join('');
+
+        // 滚动到最底部
+        logContainer.scrollTop = logContainer.scrollHeight;
+    };
+
+    // 监听WebSocket关闭事件
+    socket.onclose = function() {
+        console.log('WebSocket连接已关闭');
+    };
+</script>
+</body>
+</html>

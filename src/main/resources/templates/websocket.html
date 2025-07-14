@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>WebSocket</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            height: 100vh;
+            display: flex;
+            flex-direction: row;
+            justify-content: space-between;
+            align-items: flex-start;
+        }
+    </style>
+    <script type="text/javascript">
+        var socket;
+
+        function init() {
+            // var url = "ws://192.144.219.245:8885"; // WebSocket 服务器的 URL
+            var url = "ws://" + window.location.host + "/websocket/admin"; // WebSocket 服务器的 URL
+            socket = new WebSocket(url);
+
+            // 监听 WebSocket 连接建立事件
+            socket.onopen = function () {
+                console.log("WebSocket 连接已建立");
+            };
+
+            // 监听 WebSocket 接收到消息事件
+            socket.onmessage = function (event) {
+                // displayMessage('接收消息: ' + JSON.parse(event.data).msgContent);
+                displayMessage('接收消息: ' + event.data);
+            };
+
+            // 监听 WebSocket 连接关闭事件
+            socket.onclose = function () {
+                console.log("WebSocket 连接已关闭");
+            };
+        }
+
+        function downClient() {
+            window.open("/socket/download/WebSocketClientUtils.java");
+        }
+
+        function sendMessage(msg) {
+            displayMessage('发送指令: ' + msg);
+            if (socket && socket.readyState === WebSocket.OPEN) {
+                socket.send(msg);
+                document.getElementById('messageInput').value = '';
+            }
+        }
+
+        function displayMessage(message) {
+            var displayArea = document.getElementById("displayArea");
+            displayArea.innerHTML += message + "<br>";
+        }
+
+        function handleKeyDown(event) {
+            if (event.key === "Enter" && !event.shiftKey) {
+                var textarea = document.getElementById('messageInput');
+                if (event.ctrlKey) {
+                    textarea.value += "\n";
+                } else {
+                    event.preventDefault();
+                    sendMessage(textarea.value)
+                }
+            }
+        }
+
+        function copyLastMsg() {
+            // window.open("socket/download/WebSocketClientUtils.java");
+            var displayArea = document.getElementById("displayArea");
+            var msgs = displayArea.innerHTML.split("<br>")
+            let lastMsg = msgs[msgs.length - 2].replace("发送指令:", "").replace("接收消息:", "");
+            copy(lastMsg)
+            alert('已复制:' + lastMsg);
+        }
+
+        function copy(clipboardText) {
+            if (navigator.clipboard && window.isSecureContext) {
+                // 使用navigator.clipboard API复制
+                navigator.clipboard.writeText(clipboardText).then(function () {
+                    console.log('复制成功');
+                }, function (err) {
+                    console.error('复制失败:', err);
+                });
+            } else {
+                // 不支持Clipboard API的备用方案
+                // 创建一个临时的textarea元素
+                var textArea = document.createElement("textarea");
+                textArea.value = clipboardText;
+                document.body.appendChild(textArea);
+                textArea.focus();
+                textArea.select();
+                try {
+                    var successful = document.execCommand('copy');
+                    var msg = successful ? '成功' : '失败';
+                    console.log('Fallback: 复制 ' + msg);
+                } catch (err) {
+                    console.error('Fallback: 无法复制', err);
+                }
+                // 移除临时创建的textarea
+                document.body.removeChild(textArea);
+            }
+        }
+    </script>
+</head>
+
+<body onload="init()">
+<div style="       width: 30%;       height: 40%;">
+    <textarea type="text" style="width:100%;margin:20px;height: 90%;" id="messageInput"
+              onkeydown="handleKeyDown(event)"></textarea><br/>
+    <button style="width:15%;margin-left:20px;" onclick="sendMessage(document.getElementById('messageInput').value)">
+        发送
+    </button>
+    <button style="width:15%;margin-left:10px; margin-top: 10px;" onclick="sendMessage('cmd_1')">指令1</button>
+    <button style="width:15%;margin-left:10px; margin-top: 10px;" onclick="sendMessage('cmd_2')">指令2</button>
+    <button style="width:15%;margin-left:10px; margin-top: 10px;" onclick="sendMessage('cmd_3')">指令3</button>
+    <button style="width:15%;margin-left:10px; margin-top: 10px;" onclick="sendMessage('cmd_4')">指令4</button>
+    <button style="width:15%;margin-left:20px; margin-top: 10px;" onclick="sendMessage('cmd_5')">指令5</button>
+    <button style="width:15%;margin-left:10px; margin-top: 10px;" onclick="sendMessage('cmd_6')">指令6</button>
+    <button style="width:15%;margin-left:10px; margin-top: 10px;" onclick="sendMessage('cmd_7')">指令7</button>
+    <button style="width:15%;margin-left:10px; margin-top: 10px;" onclick="sendMessage('cmd_8')">指令8</button>
+    <button style="width:15%;margin-left:10px; margin-top: 10px;" onclick="sendMessage('cmd_9')">指令9</button>
+    <button style="width:25%;margin-left:20px; margin-top: 10px;" onclick="downClient()">下载客户端</button>
+    <button style="width:26%;margin-left:10px; margin-top: 10px;" onclick="copyLastMsg()">复制最新消息</button>
+</div>
+<div id="displayArea" style="margin-top:20px;
+      width: 60%;
+      height: 100%;
+      word-wrap: break-word; /* 在单词内换行 */
+      white-space: pre-wrap; /* 保留空格和换行符，并在必要时换行 */"></div>
+<br/><br/>
+</body>
+</html>

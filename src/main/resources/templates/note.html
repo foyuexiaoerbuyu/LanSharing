@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>便签</title>
+<!--    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css">-->
+<!--    <script src="../static/js/bootstrap.min.js"></script>-->
+
+    <style>
+        .selected {
+            background-color: lightyellow;
+        }
+
+        .container {
+            margin-top: 10px;
+            height: 85%; /* 为容器的高度设置为100% */
+            display: flex;
+        }
+
+        .left {
+            flex: 0.5;
+            margin-right: 20px;
+            max-height: 500px;
+            overflow-y: auto;
+        }
+
+        .right {
+            flex: 2;
+            height: 100%; /* 为右侧区域设置高度为100% */
+        }
+
+        html, body {
+            height: 100%; /* 为HTML和Body元素的高度设置为100% */
+        }
+    </style>
+    <link rel="shortcut icon" href="../static/img/favicon.ico" type="image/x-icon">
+</head>
+<body>
+
+<div class="top" style="height: 10%; background-color: #5bc0de;padding: 10px;">
+    <button onclick="reLoad()">刷新</button>
+    <button onclick="del()">删除</button>
+    <button onclick="add()">添加</button>
+    <button onclick="unDelNote()">撤销删除</button>
+</div>
+
+<div class="container">
+    <div class="left">
+        <ul id="list" class="list-group"></ul>
+    </div>
+    <div class="right">
+        <textarea id="taTitle" onkeydown="handleKeyDown(event)" style="width:100%;height:7%"></textarea>
+        <textarea id="taContent" onkeydown="handleKeyDown(event)" style="width:100%;height:90%"></textarea>
+    </div>
+</div>
+
+<script src="../static/js/jquery-3.6.0.min.js"></script>
+<script>
+
+    var protocol = window.location.protocol;// 获取协议，例如 http 或 https
+    var hostname = window.location.hostname;// 获取主机名，例如 www.example.com
+    var port = window.location.port;// 获取端口号，例如 80 或 443
+    var serverUrl = protocol + "//" + hostname + (port ? ":" + port : "");// 拼接服务器地址
+    // alert(serverUrl);
+
+
+    // 创建 URLSearchParams 对象，并传入当前 URL 的查询参数部分 获取浏览器地址栏参数
+    // var params = new URLSearchParams(window.location.search);
+    //
+    // // 使用 get() 方法获取指定参数的值
+    // var param1 = params.get('param1');
+    // var param2 = params.get('param2');
+    //
+    // console.log(param1); // 输出 param1 参数的值
+    // console.log(param2); // 输出 param2 参数的值
+
+
+    console.log(serverUrl);
+    var selectedIndex = 0;
+    var responseData;
+    var userId="xiaoxiao";
+    $(document).ready(function () {
+        $.ajax({
+            url: '/note/selList/'+userId,
+            method: 'GET',
+            success: function (response) {
+                if (response.code != 200) {
+                    alert(response.msg)
+                    return;
+                }
+                responseData = response.data;
+                console.log(responseData);
+                $.each(response.data, function (index, item) {
+                    userId = item.userId;
+                    var listItem = $('<li class="list-item">').addClass('list-group-item').text(item.title);
+                    listItem.click(function () {
+                        document.getElementById("taTitle").value = item.title;
+                        document.getElementById("taContent").value = item.content;
+                        console.log('点击了列表项:', item.title);
+                    });
+                    $('#list').append(listItem);
+                    if (index === 0) {
+                        listItem.addClass('selected');
+                        document.getElementById("taTitle").value = item.title;
+                        document.getElementById("taContent").value = item.content;
+                    }
+                });
+
+                // 添加此行代码，手动触发第一项的点击事件
+                $('.list-item:eq(0)').trigger('click');
+
+                $('.list-item').click(function () {
+                    // 移除其他已选中项的背景色
+                    $('.list-item').removeClass('selected');
+                    // 将当前点击的列表项的背景色设置为浅黄色
+                    $(this).addClass('selected');
+
+                    // 发送选中项的信息到后台进行处理
+                    selectedIndex = $(this).index();
+                    // 发送Ajax请求或其他方式将选中项的信息发送到后台的Java代码中
+                });
+            },
+            error: function () {
+                console.log('请求失败');
+            }
+        });
+    });
+
+    function handleKeyDown(event) {
+        // if (event.key === "Enter" && !event.shiftKey) if (event.ctrlKey) {alert("456");} else alert("123");
+        // 按下 Ctrl 键（key为 'Control' 或 'Meta'）并同时按下 S 键
+        if (event.key === 's' && (event.ctrlKey || event.metaKey)) {
+            event.preventDefault(); // 阻止默认保存操作
+            // alert(responseData.length + ' ' + selectedIndex);
+            // 在这里执行保存操作，例如提交表单数据到后台或其他保存逻辑
+            $.ajax({
+                url: '/note/saveOrUpdate',
+                data: JSON.stringify({
+                    "id": responseData.length > selectedIndex ? responseData[selectedIndex].id : null,
+                    "userId": userId,
+                    "title": document.getElementById("taTitle").value,
+                    "content": document.getElementById("taContent").value
+                }),
+                contentType: 'application/json;charset=utf-8',
+                type: 'post',
+                success: function (data) {
+                    $("#noteBookText").val(data.data);
+                    alert(data.msg);
+                    // reLoad();
+                }, error: function (err) {
+                    alert(err)
+                }
+            });
+        }
+    }
+
+    function reLoad() {
+        location.reload();
+    }
+
+    function add() {
+        // 取消其他行的选中状态
+        $('.list-item').removeClass('selected');
+// 创建一行新的列表项并设置为选中状态
+        var newItem = $('<li class="list-item">').addClass('list-group-item').text('新建便签');
+        newItem.addClass('selected');
+        $('#list').append(newItem);
+        selectedIndex = newItem.index();
+// 清空标题和内容输入框
+        $('#taTitle').val('新建便签');
+        $('#taContent').val('');
+// 绑定点击事件，实现选中效果
+        newItem.click(function () {
+            $('.list-item').removeClass('selected');
+            $(this).addClass('selected');
+            selectedIndex = $(this).index();
+            // alert(selectedIndex);
+            $('#taTitle').val('新建便签');
+            $('#taContent').val('');
+        });
+    }
+
+    function del() {
+        const r = confirm("确定要删除吗？");
+        if (r) {
+            $.ajax({
+                url: '/note/delNote/' + responseData[selectedIndex].id,
+                method: 'GET',
+                success: function (response) {
+                    alert(response.msg);
+                    reLoad();
+                },
+                error: function () {
+                    console.log('请求失败');
+                }
+            });
+        }
+    }
+
+    function unDelNote() {
+        var pwd = prompt("确定要撤销删除吗吗,请输入密码."); // 弹出input框
+        if (pwd) {
+            $.ajax({
+                url: '/note/unDelNote/' + pwd,
+                method: 'GET',
+                success: function (response) {
+                    alert(response.msg);
+                    reLoad();
+                },
+                error: function () {
+                    console.log('请求失败');
+                }
+            });
+        }
+    }
+</script>
+</body>
+</html>

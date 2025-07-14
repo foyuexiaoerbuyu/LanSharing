@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>文件列表</title>
+    <script src="../static/js/jquery-3.6.0.min.js"></script>
+    <style>
+        #file-list div {
+            border: 1px solid #ccc;
+            padding: 10px;
+            margin: 5px;
+            cursor: pointer;
+        }
+
+        #file-list div:hover {
+            background-color: #f0f0f0;
+        }
+
+        #file-list div.selected {
+            background-color: #d0e0f0;
+        }
+    </style>
+</head>
+<body>
+<h1>文件列表</h1>
+
+<div style="display: flow">
+    <input type="file" id="file-upload" multiple/>
+    <button id="upload-button">上传文件</button>
+    <button id="delete-button">删除文件</button>
+</div>
+
+<div id="file-list"></div>
+
+<script>
+    $(document).ready(function () {
+        const urlParams = new URLSearchParams(window.location.search);
+        const parentId = urlParams.get('parentId');
+        loadFiles(parentId);
+
+        $('#upload-button').click(function () {
+            const fileInput = $('#file-upload')[0];
+            if (fileInput.files.length > 0) {
+                const formData = new FormData();
+                for (let i = 0; i < fileInput.files.length; i++) {
+                    formData.append('files', fileInput.files[i]);
+                }
+                formData.append('parentId', parentId);
+
+                $.ajax({
+                    url: '/media/file/upload',
+                    type: 'POST',
+                    data: formData,
+                    processData: false,
+                    contentType: false,
+                    success: function () {
+                        loadFiles(parentId);
+                    },
+                    error: function () {
+                        alert('File upload failed');
+                    }
+                });
+            } else {
+                alert('Please select files to upload');
+            }
+        });
+
+        $('#delete-button').click(function () {
+            const selectedIds = [];
+            $('#file-list div.selected').each(function () {
+                selectedIds.push($(this).data('id'));
+            });
+            if (selectedIds.length > 0) {
+                $.ajax({
+                    url: '/media/deleteFile',
+                    type: 'POST',
+                    contentType: 'application/json',
+                    data: JSON.stringify(selectedIds),
+                    success: function () {
+                        loadFiles(parentId);
+                    },
+                    error: function () {
+                        alert('File deletion failed');
+                    }
+                });
+            } else {
+                alert('请选择要删除的文件');
+            }
+        });
+    });
+
+    function loadFiles(directoryId) {
+        $.get('/media/files', {directoryId: directoryId}, function (data) {
+            $('#file-list').empty();
+            data.forEach(function (file) {
+                const fileElement = $('<div>').text(file.name).data('id', file.id).data('type', file.type).data('path', file.path);
+                fileElement.click(function (event) {
+                    if (event.ctrlKey) {
+                        $(this).toggleClass('selected');
+                    } else if (event.shiftKey) {
+                        const firstSelected = $('#file-list div.selected').first();
+                        const lastSelected = $('#file-list div.selected').last();
+                        const currentIndex = $('#file-list div').index(this);
+                        const firstIndex = $('#file-list div').index(firstSelected);
+                        const lastIndex = $('#file-list div').index(lastSelected);
+                        const start = Math.min(currentIndex, firstIndex);
+                        const end = Math.max(currentIndex, lastIndex);
+                        $('#file-list div').slice(start, end + 1).addClass('selected');
+                    } else {
+                        $('#file-list div').removeClass('selected');
+                        $(this).addClass('selected');
+                    }
+                });
+                fileElement.dblclick(function () {
+                    const fileType = $(this).data('type');
+                    const filePath = $(this).data('path');
+                    if (fileType.startsWith('audio') || fileType.startsWith('video')) {
+                        window.open(extractRelativePath(filePath), '_blank');
+                    } else {
+                        window.location.href = '/media/file/download?fileId=' + $(this).data('id');
+                    }
+                });
+                $('#file-list').append(fileElement);
+            });
+        });
+    }
+
+    function extractRelativePath(fullPath) {
+        // 定义要截取的起始位置
+        const startIndex = fullPath.indexOf('\\media\\');
+
+        // 如果找到了起始位置，截取并返回相对路径
+        if (startIndex !== -1) {
+            return fullPath.substring(startIndex);
+        } else {
+            // 如果没有找到，返回原路径或处理错误
+            return fullPath;
+        }
+    }
+</script>
+</body>
+</html>

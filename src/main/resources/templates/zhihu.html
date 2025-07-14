@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>知乎收藏</title>
+    <style>
+        #content {
+            margin-bottom: 1000px;
+        }
+    </style>
+    <script src="https://code.jquery.com/jquery-3.1.1.min.js"></script>
+</head>
+<body>
+<div id="content">
+    <!-- 初始内容 -->
+    <h1>初始内容</h1>
+</div>
+<script>
+    // 获取页面元素
+    const content = document.getElementById('content');
+    $(function(){
+        loadData();
+    });
+
+    // 模拟加载数据
+    function loadData() {
+        $.get('selectRandom/10', function (data) {
+            //{"id":1,"tag":"Tech","title":"HowtogenerateJSON","fileName":"generate_json_guide.txt","content":"ThisisaguideonhowtogenerateJSON."}
+            // var jsonData = JSON.parse(data);
+            data.data.forEach(function (item) {
+                //0:文本 1:图片 2:其他
+                if (item.type === 0) {
+                    content.innerHTML += '<p ><h3>' + item.title + '</h3><p style="margin-left: 20px">' + item.content + '</p></p>';
+                } else if (item.type === 1) {
+                    content.innerHTML += '<img src="' + item.url + '"  width="500" height="700" alt="">';
+                }
+            });
+            // jsonData.id;jsonData.tag;jsonData.title;jsonData.fileName;jsonData.content;
+            // console.log('数据获取成功:', JSON.stringify(data));
+        }).fail(function (xhr, status, error) {
+            console.error('数据获取失败:', error);
+        });
+        // 模拟Ajax请求，获取新内容
+        // const newData = '<h1>新内容</h1>';
+        // 将新内容插入到页面中
+        <!-- content.innerHTML += data; -->
+    }
+
+    // 监听页面滚动事件
+    window.addEventListener('scroll', () => {
+        // 如果用户滚动到了页面底部，执行加载内容操作
+        if (window.innerHeight + window.scrollY >= content.offsetHeight) {
+            loadData();
+        }
+    });
+
+</script>
+</body>
+</html>
